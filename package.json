@@ -1,0 +1,24 @@
+{
+  "name": "skyline-engine2",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Skyline Engine 2 — 4 AI Agents + 2 Human Functions (reuses Engine 1)",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node dashboard/server.js",
+    "test:m1": "node --test tests/m1_foundation.test.js",
+    "test:sliceA": "node --test tests/sliceA_agents12.test.js",
+    "test:sliceB": "node --test tests/sliceB_agents34.test.js",
+    "test:sliceC": "node --test tests/sliceC_e2e_security.test.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {},
+  "optionalDependencies": {
+    "@openai/agents": "Install on Node >=22 when enabling live API at Step 10",
+    "zod": "Install alongside @openai/agents at Step 10",
+    "mongodb": "Install when switching DB_ADAPTER=mongo"
+  }
+}

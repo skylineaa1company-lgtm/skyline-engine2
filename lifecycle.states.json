@@ -1,0 +1,55 @@
+{
+  "version": "2026-12-24",
+  "mainStatuses": [
+    "new_prospect",
+    "contact_approved",
+    "contacted",
+    "responded",
+    "qualified",
+    "negotiating",
+    "deal_agreed",
+    "awaiting_payment",
+    "payment_verified",
+    "research_processing",
+    "quality_review",
+    "delivered",
+    "closed"
+  ],
+  "exitStatuses": [
+    "declined",
+    "opted_out",
+    "disputed",
+    "cancelled"
+  ],
+  "transitions": {
+    "new_prospect": ["contact_approved", "declined", "opted_out", "cancelled"],
+    "contact_approved": ["contacted", "opted_out", "cancelled"],
+    "contacted": ["responded", "declined", "opted_out", "cancelled"],
+    "responded": ["qualified", "declined", "opted_out", "cancelled"],
+    "qualified": ["negotiating", "declined", "opted_out", "cancelled"],
+    "negotiating": ["deal_agreed", "declined", "opted_out", "cancelled"],
+    "deal_agreed": ["awaiting_payment", "declined", "opted_out", "cancelled"],
+    "awaiting_payment": ["payment_verified", "cancelled", "disputed"],
+    "payment_verified": ["research_processing", "disputed", "cancelled"],
+    "research_processing": ["quality_review", "disputed"],
+    "quality_review": ["delivered", "research_processing", "disputed"],
+    "delivered": ["closed", "disputed"],
+    "closed": ["disputed"],
+    "declined": [],
+    "opted_out": [],
+    "disputed": ["closed", "cancelled"],
+    "cancelled": []
+  },
+  "roleRequiredForTransition": {
+    "new_prospect->contact_approved": ["safety_gate", "human_admin"],
+    "deal_agreed->awaiting_payment": ["order_prep_agent", "human_admin"],
+    "awaiting_payment->payment_verified": ["human_payment", "human_admin"],
+    "payment_verified->research_processing": ["engine1_bridge", "human_admin"],
+    "research_processing->quality_review": ["engine1_bridge", "human_admin"],
+    "quality_review->delivered": ["human_qa", "human_admin"],
+    "quality_review->research_processing": ["human_qa", "human_admin"],
+    "delivered->closed": ["human_qa", "human_admin"],
+    "*->disputed": ["human_payment", "human_qa", "human_admin"],
+    "*->opted_out": ["safety_gate", "conversation_agent", "sales_agent", "human_admin"]
+  }
+}
