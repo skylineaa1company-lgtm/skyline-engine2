@@ -1,0 +1,117 @@
+{
+  "version": "2026-12-24",
+  "ownerConfirmed": true,
+  "currency": "USD",
+  "rules": {
+    "aiCanDiscount": false,
+    "aiCanInventCustomPrices": false,
+    "aiCanAlterRefundPolicy": false,
+    "customRequestsEscalateToHuman": true,
+    "requireUpfrontPaymentBeforeEngine1": true
+  },
+  "packages": [
+    {
+      "sku": "SAMPLE-10",
+      "name": "Free Sample",
+      "priceUsd": 0,
+      "billing": "one_time",
+      "quantityMin": 10,
+      "quantityMax": 10,
+      "deliveryBusinessDays": "under_4_hours",
+      "whiteLabelIncluded": false,
+      "deliverables": [
+        "10 verified profiles",
+        "One niche and city",
+        "1 PDF",
+        "Rejection ledger"
+      ],
+      "requiresPaymentVerification": false
+    },
+    {
+      "sku": "PILOT-50",
+      "name": "Guided Pilot",
+      "priceUsd": 299,
+      "billing": "one_time",
+      "quantityMin": 50,
+      "quantityMax": 50,
+      "deliveryBusinessDays": "3-5",
+      "whiteLabelIncluded": false,
+      "deliverables": [
+        "50 verified profiles",
+        "1 research brief",
+        "PDF + CSV",
+        "Quality review"
+      ],
+      "requiresPaymentVerification": true
+    },
+    {
+      "sku": "PILOT-100",
+      "name": "Guided Pilot Plus",
+      "priceUsd": 499,
+      "billing": "one_time",
+      "quantityMin": 100,
+      "quantityMax": 100,
+      "deliveryBusinessDays": "3-5",
+      "whiteLabelIncluded": false,
+      "deliverables": [
+        "100 verified profiles",
+        "2 PDFs",
+        "Clean CSV",
+        "15-minute review call"
+      ],
+      "requiresPaymentVerification": true
+    },
+    {
+      "sku": "SPRINT-150",
+      "name": "DFY Research Sprint",
+      "priceUsd": 1500,
+      "billing": "one_time",
+      "quantityMin": 100,
+      "quantityMax": 150,
+      "deliveryBusinessDays": "7",
+      "whiteLabelIncluded": true,
+      "deliverables": [
+        "100-150 verified profiles",
+        "Custom research angles",
+        "Hand QA",
+        "White-label branding"
+      ],
+      "requiresPaymentVerification": true
+    },
+    {
+      "sku": "RETAINER-250",
+      "name": "DFY Growth Retainer",
+      "priceUsd": 3500,
+      "billing": "monthly",
+      "quantityMin": 250,
+      "quantityMax": 300,
+      "deliveryBusinessDays": "weekly",
+      "whiteLabelIncluded": true,
+      "deliverables": [
+        "250-300 verified profiles monthly",
+        "Weekly delivery",
+        "Master CSV",
+        "White-label branding"
+      ],
+      "requiresPaymentVerification": true
+    },
+    {
+      "sku": "PARTNER-WL",
+      "name": "White-Label Partner",
+      "priceUsd": 10000,
+      "billing": "monthly",
+      "quantityMin": 300,
+      "quantityMax": null,
+      "deliveryBusinessDays": "weekly",
+      "whiteLabelIncluded": true,
+      "customVolumeAgreement": true,
+      "deliverables": [
+        "Multi-client research",
+        "Priority support",
+        "Custom monthly volume agreement",
+        "Unlimited PDF formatting within agreed research allowance"
+      ],
+      "requiresPaymentVerification": true
+    }
+  ]
+}

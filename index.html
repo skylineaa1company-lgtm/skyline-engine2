@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Skyline HQ — Engine 2 Control Center</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #111c33;
+    --card: #16233d;
+    --border: #243554;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: var(--panel); }
+  header h1 { margin: 0; font-size: 17px; letter-spacing: 0.2px; }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); background: #0b1222; color: var(--accent); font-weight: 600; }
+  .badge.ok { color: var(--green); border-color: #14532d; }
+  .badge.warn { color: var(--amber); border-color: #78350f; }
+  .badge.err { color: var(--red); border-color: #7f1d1d; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: #0c1426; }
+  .tab { background: transparent; color: var(--muted); border: 1px solid transparent; padding: 7px 11px; border-radius: 8px; cursor: pointer; font-size: 12.5px; }
+  .tab:hover { color: var(--text); background: var(--card); }
+  .tab.active { color: #081223; background: var(--accent); font-weight: 700; }
+  main { padding: 18px; max-width: 1280px; margin: 0 auto; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 13px; }
+  .kpi .label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .kpi .val { font-size: 23px; font-weight: 700; margin-top: 5px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 15px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  input, select, textarea { width: 100%; padding: 8px; background: #0b1222; border: 1px solid var(--border); color: var(--text); border-radius: 7px; font-family: inherit; font-size: 13px; margin-top: 4px; }
+  textarea { min-height: 90px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  button.btn { background: var(--accent); color: #081223; border: 0; border-radius: 7px; padding: 7px 12px; font-weight: 700; cursor: pointer; font-size: 12.5px; margin-right: 6px; margin-top: 6px; }
+  button.btn.sec { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+  button.btn.ok { background: var(--green); color: #052e16; }
+  button.btn.danger { background: var(--red); color: #fff; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  pre { background: #09101f; border: 1px solid var(--border); padding: 10px; border-radius: 8px; overflow: auto; font-size: 12px; white-space: pre-wrap; }
+  .toast { position: fixed; bottom: 16px; right: 16px; background: #0b1222; border: 1px solid var(--accent); color: var(--text); padding: 10px 14px; border-radius: 8px; max-width: 420px; display: none; z-index: 99; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .checkline { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .checkline input { width: auto; margin: 0; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Skyline HQ — Engine 2 Control Center</h1>
+    <div class="muted">4 AI Agents (Draft Only) · 2 Human Gates (Payment + QA/Delivery) · Skyline Engine 1 Bridge</div>
+  </div>
+  <div id="headerBadges">
+    <span class="badge" id="modeBadge">MODE: —</span>
+    <span class="badge ok" id="autonomyBadge">DRAFT_ONLY</span>
+    <span class="badge warn" id="budgetBadge">API: $0.00 / $2.00</span>
+    <button class="btn sec" onclick="refresh()">Refresh</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabNav"></nav>
+<main id="content"></main>
+<div class="toast" id="toast"></div>
+
+<script>
+const TABS = [
+  ['overview', '1. Overview'],
+  ['prospects', '2. Prospects (A1)'],
+  ['conversations', '3. Conversations (A2)'],
+  ['sales', '4. Sales (A3)'],
+  ['orders', '5. Order Prep (A4)'],
+  ['payments', '6. Payment Pending (H1)'],
+  ['engine1', '7. Research / Engine 1 (H2)'],
+  ['qa', '8. QA & Delivery (H2)'],
+  ['suppression', '9. Escalations & Suppression'],
+  ['audit', '10. Audit & API Cap'],
+  ['policy', '11. Locked Pricing & Policy']
+];
+
+let activeTab = 'overview';
+let STATE = null;
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function toast(msg, isErr = false) {
+  const el = document.getElementById('toast');
+  el.style.borderColor = isErr ? '#ef4444' : '#38bdf8';
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 4200);
+}
+
+async function api(path, method = 'GET', body = null) {
+  const opts = { method, headers: {} };
+  if (body !== null) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({ ok: false, error: 'Bad response' }));
+  if (!r.ok || !data.ok) throw new Error(data.error || ('HTTP ' + r.status));
+  return data;
+}
+
+async function refresh() {
+  try {
+    STATE = await api('/api/state');
+    document.getElementById('modeBadge').textContent = 'AI MODE: ' + STATE.mode.toUpperCase();
+    document.getElementById('budgetBadge').textContent =
+      `API: $${STATE.stats.todayApiSpendUsd.toFixed(4)} / $${STATE.stats.dailyApiBudgetUsd.toFixed(2)}`;
+    render();
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+function buildNav() {
+  const nav = document.getElementById('tabNav');
+  nav.innerHTML = TABS.map(([id, label]) =>
+    `<button class="tab ${activeTab === id ? 'active' : ''}" onclick="switchTab('${id}')">${esc(label)}</button>`
+  ).join('');
+}
+
+function switchTab(id) { activeTab = id; render(); }
+
+function render() {
+  buildNav();
+  const root = document.getElementById('content');
+  if (!STATE) { root.innerHTML = '<div class="card">Loading Engine 2…</div>'; return; }
+  const s = STATE.stats;
+  const recs = STATE.records;
+
+  if (activeTab === 'overview') {
+    root.innerHTML = `
+      <div class="grid">
+        <div class="kpi"><div class="label">Total Records</div><div class="val">${s.totalRecords}</div></div>
+        <div class="kpi"><div class="label">Awaiting Payment</div><div class="val">${s.awaitingPayment}</div></div>
+        <div class="kpi"><div class="label">Payment Verified</div><div class="val">${s.paymentVerified}</div></div>
+        <div class="kpi"><div class="label">QA Review</div><div class="val">${s.qaReview}</div></div>
+        <div class="kpi"><div class="label">Delivered / Closed</div><div class="val">${s.delivered}</div></div>
+        <div class="kpi"><div class="label">Verified Cash (USD)</div><div class="val">$${s.verifiedRevenueUsd}</div></div>
+        <div class="kpi"><div class="label">Suppressed Opt-Outs</div><div class="val">${s.suppressed}</div></div>
+        <div class="kpi"><div class="label">Webhook Rail</div><div class="val" style="font-size:15px;margin-top:10px">${STATE.webhookEnabled ? 'ACTIVE' : 'PHASE 1 MANUAL'}</div></div>
+      </div>
+      <div class="card">
+        <h2>Pipeline Records</h2>
+        <table>
+          <thead><tr><th>ID</th><th>Company</th><th>Country</th><th>ICP</th><th>Status</th><th>Order</th><th>Payment</th></tr></thead>
+          <tbody>
+            ${recs.map((r) => `<tr>
+              <td><code>${esc(r.recordId)}</code></td>
+              <td>${esc(r.companyName)}<div class="muted">${esc(r.publicContactEmail || '')}</div></td>
+              <td>${esc(r.country)}</td>
+              <td>${r.icpScore ?? '—'}</td>
+              <td><span class="badge">${esc(r.status)}</span></td>
+              <td>${r.order ? esc(r.order.orderId + ' / $' + r.order.priceUsd) : '—'}</td>
+              <td>${r.payment ? '<span class="badge ok">VERIFIED</span>' : (r.status === 'awaiting_payment' ? '<span class="badge warn">PENDING</span>' : '—')}</td>
+            </tr>`).join('') || '<tr><td colspan="7" class="muted">No prospects yet. Start on Tab 2.</td></tr>'}
+          </tbody>
+        </table>
+      </div>`;
+    return;
+  }
+
+  if (activeTab === 'prospects') {
+    const sampleJson = JSON.stringify([{
+      companyName: "Redwood Demand Partners",
+      website: "https://redwooddemand.example",
+      industry: "B2B marketing agency",
+      country: "US",
+      employeeCount: 15,
+      employeeRange: "10-20",
+      employeeRangeVerified: true,
+      decisionMakerName: "Jordan Brooks",
+      decisionMakerTitle: "Founder",
+      publicContactEmail: "jordan@redwooddemand.example",
+      researchNeedHypothesis: "client market-entry campaigns in B2B SaaS",
+      sourceUrls: ["https://redwooddemand.example/about"],
+      dateVerified: new Date().toISOString().slice(0, 10)
+    }], null, 2);
+    root.innerHTML = `
+      <div class="card">
+        <h2>Agent 1 — Intake & ICP Scoring (Phase 1 cap: ${STATE.limits.phase1InitialTargetAgencies} agencies)</h2>
+        <label>Candidates JSON Array (must include <code>sourceUrls</code>):</label>
+        <textarea id="intakeJson">${esc(sampleJson)}</textarea>
+        <button class="btn" onclick="submitIntake()">Run Agent 1 Intake</button>
+      </div>
+      <div class="card"><h2>Saved Prospects (${recs.length})</h2>
+        <table><thead><tr><th>ID</th><th>Company</th><th>Segment / Country</th><th>Score</th><th>Decision Maker</th><th>Sources</th></tr></thead>
+        <tbody>${recs.map((r) => `<tr>
+          <td><code>${esc(r.recordId)}</code></td><td>${esc(r.companyName)}</td><td>${esc(r.country)} · ${esc(r.industry)}</td>
+          <td>${r.icpScore ?? '—'}</td><td>${esc(r.decisionMakerName || '')} (${esc(r.decisionMakerTitle || '')})</td>
+          <td>${(r.sourceUrls || []).length} URL(s)</td>
+        </tr>`).join('') || '<tr><td colspan="6" class="muted">Empty.</td></tr>'}</tbody></table>
+      </div>`;
+    return;
+  }
+
+  if (activeTab === 'conversations') {
+    const list = recs.filter((r) => ['new_prospect', 'contacted', 'qualified', 'negotiating'].includes(r.status));
+    root.innerHTML = list.map((r) => {
+      const lastDraft = (r.pendingDrafts || []).slice(-1)[0];
+      return `<div class="card">
+        <h2>${esc(r.companyName)} (${esc(r.country)}) <span class="badge">${esc(r.status)}</span></h2>
+        <div class="muted">${esc(r.recordId)} · ${esc(r.publicContactEmail || '')}</div>
+        <button class="btn" onclick="draftIntro('${esc(r.recordId)}')">1. Draft Approved Intro</button>
+        ${lastDraft ? `<pre>${esc((lastDraft.subject ? 'Subject: ' + lastDraft.subject + '\n\n' : '') + lastDraft.body)}</pre>
+          <button class="btn ok" onclick="approveSend('${esc(r.recordId)}')">2. Approve & Mark Sent (Human)</button>` : ''}
+        <div style="margin-top:10px">
+          <label>Simulate / Log Inbound Reply:</label>
+          <input id="rep_${esc(r.recordId)}" placeholder='Try: "Yes interested", "Are you an AI?", or "No thanks"' />
+          <button class="btn sec" onclick="logReply('${esc(r.recordId)}')">Process Reply</button>
+        </div>
+      </div>`;
+    }).join('') || '<div class="card muted">No active conversation records.</div>';
+    return;
+  }
+
+  if (activeTab === 'sales') {
+    const list = recs.filter((r) => ['qualified', 'negotiating'].includes(r.status));
+    root.innerHTML = list.map((r) => `
+      <div class="card">
+        <h2>${esc(r.companyName)} <span class="badge">${esc(r.status)}</span></h2>
+        <div class="row">
+          <div><label>Target Industry</label><input id="ind_${esc(r.recordId)}" value="B2B SaaS" /></div>
+          <div><label>Location</label><input id="loc_${esc(r.recordId)}" value="${esc(r.country)}" /></div>
+          <div><label>Quantity</label><input id="qty_${esc(r.recordId)}" type="number" value="50" /></div>
+          <div><label>Package SKU</label>
+            <select id="sku_${esc(r.recordId)}">
+              ${STATE.pricingCatalog.packages.map((p) => `<option value="${esc(p.sku)}" data-price="${p.priceUsd}">${esc(p.sku)} — $${p.priceUsd} (${esc(p.name)})</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <label>Customer Message / Objection (try "give me 50% off"):</label>
+        <input id="msg_${esc(r.recordId)}" value="Looks good, send quote." />
+        <button class="btn" onclick="buildQuote('${esc(r.recordId)}')">Generate Locked Quote</button>
+        <label>Customer Explicit Acceptance Text:</label>
+        <input id="acc_${esc(r.recordId)}" value="Yes, we accept scope, quantity, price, delivery timeframe, and upfront terms." />
+        <button class="btn ok" onclick="markAgreed('${esc(r.recordId)}')">Record deal_agreed (NOT paid)</button>
+      </div>`).join('') || '<div class="card muted">Qualify a prospect on Tab 3 first.</div>';
+    return;
+  }
+
+  if (activeTab === 'orders') {
+    const ready = recs.filter((r) => r.status === 'deal_agreed');
+    const prepped = recs.filter((r) => r.order);
+    root.innerHTML = `
+      <div class="card"><h2>Ready for Order Prep (deal_agreed)</h2>
+        ${ready.map((r) => `<div><strong>${esc(r.companyName)}</strong> — ${esc(r.agreedDeal?.sku)} ($${r.agreedDeal?.priceUsd})
+          <button class="btn ok" onclick="prepOrder('${esc(r.recordId)}')">Generate ORD-### / INV-###</button></div>`).join('') || '<div class="muted">No deal_agreed records yet.</div>'}
+      </div>
+      <div class="card"><h2>Prepared Orders</h2>
+        ${prepped.map((r) => `<pre>Order: ${esc(r.order.orderId)} | Invoice: ${esc(r.order.invoiceId)} | $${r.order.priceUsd} USD
+Customer: ${esc(r.order.customer)} (${esc(r.order.customerCountry)})
+Scope: ${r.order.quantity} ${esc(r.order.researchTarget)} — ${esc(r.order.location)}
+Rail: ${esc(r.order.recommendedPaymentRail)} | Status: ${esc(r.status)}</pre>`).join('') || '<div class="muted">No prepared orders yet.</div>'}
+      </div>`;
+    return;
+  }
+
+  if (activeTab === 'payments') {
+    const list = recs.filter((r) => r.status === 'awaiting_payment' && r.order);
+    root.innerHTML = list.map((r) => `
+      <div class="card">
+        <h2>${esc(r.order.orderId)} / ${esc(r.order.invoiceId)} — $${r.order.priceUsd} USD (${esc(r.companyName)})</h2>
+        <div class="muted">Recommended Rail: ${esc(r.order.recommendedPaymentRail)}</div>
+        <button class="btn sec" onclick="copyInvoiceEmail('${esc(r.recordId)}')">Copy Invoice Email</button>
+        <div class="row" style="margin-top:8px">
+          <div><label>Provider</label><select id="prov_${esc(r.recordId)}"><option value="grey_usd_ach">Grey USD ACH</option><option value="grey_gbp_fp">Grey GBP Faster Payments</option><option value="payoneer_b2b">Payoneer B2B</option><option value="paystack_card">Paystack Card</option></select></div>
+          <div><label>Unique Transaction ID</label><input id="txn_${esc(r.recordId)}" placeholder="e.g. GRY-900123" /></div>
+          <div><label>Settled Amount (USD)</label><input id="amt_${esc(r.recordId)}" type="number" value="${r.order.priceUsd}" /></div>
+        </div>
+        <div class="checkline"><input type="checkbox" id="chk_${esc(r.recordId)}" /> <label>Confirmed cash is SETTLED inside live bank/payment balance (NOT a screenshot)</label></div>
+        <button class="btn ok" onclick="verifyPayment('${esc(r.recordId)}','${esc(r.order.invoiceId)}')">Mark Payment Verified (Human #1)</button>
+      </div>`).join('') || '<div class="card muted">No unpaid orders waiting right now.</div>';
+    return;
+  }
+
+  if (activeTab === 'engine1') {
+    const list = recs.filter((r) => r.status === 'payment_verified');
+    const sampleBatch = JSON.stringify([
+      { name: "Northstar Marketing | Austin", domain: "northstarmktg.io", website: "https://northstarmktg.io", industry: "B2B marketing agency", city: "Austin", country: "US", email: "alex@northstarmktg.io", decisionMakerName: "Alex Rivera", outreachAngle: "Helps SaaS firms grow organic leads", emailDeliverable: true },
+      { name: "Fake Sample Agency", domain: "bad.example.com", industry: "Marketing", city: "Austin", country: "US", email: "jdoe@example.com", decisionMakerName: "Jane Doe", outreachAngle: "N/A", emailDeliverable: false }
+    ], null, 2);
+    root.innerHTML = list.map((r) => `
+      <div class="card">
+        <h2>${esc(r.order?.orderId)} — ${esc(r.companyName)} (${r.order?.quantity} ${esc(r.order?.researchTarget)})</h2>
+        <label>Engine 1 Raw Candidates JSON (passed through <code>qualityGate.mjs</code>):</label>
+        <textarea id="e1_${esc(r.recordId)}">${esc(sampleBatch)}</textarea>
+        <button class="btn ok" onclick="runEngine1('${esc(r.recordId)}')">Run Engine 1 Quality Gate (Human #2)</button>
+      </div>`).join('') || '<div class="card muted">No verified paid orders ready for Engine 1 yet. (Free $0 SAMPLE-10 batches run directly via human/qualityGate.mjs so paid fulfillment remains 100% payment-gated.)</div>';
+    return;
+  }
+
+  if (activeTab === 'qa') {
+    const list = recs.filter((r) => r.status === 'quality_review' || r.status === 'delivered');
+    root.innerHTML = list.map((r) => `
+      <div class="card">
+        <h2>${esc(r.order?.orderId)} — ${esc(r.companyName)} <span class="badge">${esc(r.status)}</span></h2>
+        <div>Screened: ${r.delivery?.screenedCount} | Delivered: <strong>${r.delivery?.deliveredCount}</strong> | Rejected: <strong>${r.delivery?.rejectedCount}</strong></div>
+        <a class="btn sec" style="display:inline-block;text-decoration:none" href="/api/engine1/download/${encodeURIComponent(r.recordId)}/csv">Download CSV</a>
+        <a class="btn sec" style="display:inline-block;text-decoration:none" href="/api/engine1/download/${encodeURIComponent(r.recordId)}/ledger">Download Rejection Ledger</a>
+        ${r.status === 'quality_review'
+          ? `<button class="btn ok" onclick="approveDelivery('${esc(r.recordId)}')">Approve QA & Mark Delivered</button>`
+          : `<button class="btn" onclick="closeOrder('${esc(r.recordId)}')">Close Completed Order</button>`}
+      </div>`).join('') || '<div class="card muted">No batches in QA review or delivered yet.</div>';
+    return;
+  }
+
+  if (activeTab === 'suppression') {
+    const flagged = recs.filter((r) => r.status === 'human_review' || r.status === 'opted_out');
+    root.innerHTML = `
+      <div class="card"><h2>Escalated & Opted-Out Records (${flagged.length})</h2>
+        ${flagged.map((r) => `<div><code>${esc(r.recordId)}</code> — ${esc(r.companyName)} <span class="badge err">${esc(r.status)}</span></div>`).join('') || '<div class="muted">None flagged.</div>'}
+      </div>
+      <div class="card"><h2>Permanent Suppression List (${STATE.suppressions.length})</h2>
+        <table><thead><tr><th>Email</th><th>Domain</th><th>Reason</th><th>Created</th></tr></thead>
+        <tbody>${STATE.suppressions.map((x) => `<tr><td>${esc(x.email || '—')}</td><td>${esc(x.domain || '—')}</td><td>${esc(x.reason)}</td><td>${esc(x.createdAt)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Empty.</td></tr>'}</tbody></table>
+      </div>`;
+    return;
+  }
+
+  if (activeTab === 'audit') {
+    root.innerHTML = `
+      <div class="card"><h2>API Cost Guard — Hard Daily Stop: $${STATE.limits.dailyApiBudgetUsd.toFixed(2)}/day</h2>
+        <div>Today spent: <strong>$${STATE.stats.todayApiSpendUsd.toFixed(6)}</strong></div>
+      </div>
+      <div class="card"><h2>Append-Only Audit Log (latest 200)</h2>
+        <table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Record</th><th>Details</th></tr></thead>
+        <tbody>${STATE.auditLogs.map((l) => `<tr><td>${esc(String(l.timestamp || l.at || '').slice(11, 19))}</td><td><code>${esc(l.actorRole)}</code></td><td>${esc(l.action)}</td><td>${esc(l.recordId || '—')}</td><td><div class="muted">${esc(JSON.stringify(l.details))}</div></td></tr>`).join('')}</tbody></table>
+      </div>`;
+    return;
+  }
+
+  if (activeTab === 'policy') {
+    root.innerHTML = `
+      <div class="card"><h2>Locked Pricing Catalogue (Read-Only)</h2>
+        <table><thead><tr><th>SKU</th><th>Package</th><th>Price USD</th><th>Billing</th><th>Qty</th><th>Delivery</th></tr></thead>
+        <tbody>${STATE.pricingCatalog.packages.map((p) => `<tr><td><code>${esc(p.sku)}</code></td><td>${esc(p.name)}</td><td>$${p.priceUsd}</td><td>${esc(p.billing)}</td><td>${p.quantityMin}–${p.quantityMax}</td><td>${esc(p.deliveryBusinessDays)}</td></tr>`).join('')}</tbody></table>
+      </div>
+      <div class="card"><h2>AI Communication Policy & Autonomy Lock</h2>
+        <pre>${esc(STATE.knowledgeBase)}</pre>
+      </div>`;
+  }
+}
+
+async function submitIntake() {
+  try {
+    const candidates = JSON.parse(document.getElementById('intakeJson').value);
+    const out = await api('/api/prospects/intake', 'POST', { candidates });
+    toast(`Accepted: ${out.accepted.length} | Rejected: ${out.rejected.length} | Suppressed: ${out.suppressed.length}`);
+    refresh();
+  } catch (e) { toast(e.message, true); }
+}
+async function draftIntro(recordId) {
+  try { await api('/api/conversations/draft', 'POST', { recordId }); toast('Draft generated (waiting for human approval).'); refresh(); }
+  catch (e) { toast(e.message, true); }
+}
+async function approveSend(recordId) {
+  try { await api('/api/conversations/approve-send', 'POST', { recordId, approvedByHuman: true }); toast('Approved & marked sent.'); refresh(); }
+  catch (e) { toast(e.message, true); }
+}
+async function logReply(recordId) {
+  try {
+    const replyText = document.getElementById('rep_' + recordId).value;
+    const out = await api('/api/conversations/reply', 'POST', { recordId, replyText });
+    toast(`Intent: ${out.classification.intent} | Status: ${out.record.status}`);
+    refresh();
+  } catch (e) { toast(e.message, true); }
+}
+async function buildQuote(recordId) {
+  try {
+    const out = await api('/api/sales/quote', 'POST', {
+      recordId,
+      customerMessage: document.getElementById('msg_' + recordId).value,
+      scope: {
+        targetIndustry: document.getElementById('ind_' + recordId).value,
+        location: document.getElementById('loc_' + recordId).value,
+        quantity: Number(document.getElementById('qty_' + recordId).value)
+      }
+    });
+    toast(`SKU: ${out.recommendedSku} ($${out.approvedPriceUsd})${out.escalateHuman ? ' — ESCALATED TO HUMAN' : ''}`);
+    refresh();
+  } catch (e) { toast(e.message, true); }
+}
+async function markAgreed(recordId) {
+  try {
+    const sel = document.getElementById('sku_' + recordId);
+    const sku = sel.value;
+    const quotedPriceUsd = Number(sel.options[sel.selectedIndex].dataset.price);
+    await api('/api/sales/agree', 'POST', {
+      recordId, sku, quotedPriceUsd,
+      scope: {
+        targetIndustry: document.getElementById('ind_' + recordId).value,
+        location: document.getElementById('loc_' + recordId).value,
+        quantity: Number(document.getElementById('qty_' + recordId).value)
+      },
+      customerAcceptanceText: document.getElementById('acc_' + recordId).value,
+      termsAccepted: true
+    });
+    toast('Recorded deal_agreed (NOT paid). Next: Tab 5 Order Prep.');
+    refresh();
+  } catch (e) { toast(e.message, true); }
+}
+async function prepOrder(recordId) {
+  try { const out = await api('/api/orders/prepare', 'POST', { recordId }); toast(`Created ${out.order.orderId} / ${out.order.invoiceId}`); refresh(); }
+  catch (e) { toast(e.message, true); }
+}
+async function copyInvoiceEmail(recordId) {
+  try {
+    const out = await api('/api/orders/invoice-email/' + encodeURIComponent(recordId));
+    await navigator.clipboard.writeText(out.invoiceEmailText).catch(() => {});
+    toast('Invoice email copied! Paste your private Grey/Payoneer details before sending.');
+  } catch (e) { toast(e.message, true); }
+}
+async function verifyPayment(recordId, invoiceId) {
+  try {
+    await api('/api/payments/verify', 'POST', {
+      recordId, invoiceId,
+      provider: document.getElementById('prov_' + recordId).value,
+      providerTxnId: document.getElementById('txn_' + recordId).value,
+      settledAmountUsd: Number(document.getElementById('amt_' + recordId).value),
+      confirmedLiveBalance: document.getElementById('chk_' + recordId).checked
+    });
+    toast('Payment verified! Order unlocked on Tab 7 (Engine 1).');
+    refresh();
+  } catch (e) { toast(e.message, true); }
+}
+async function runEngine1(recordId) {
+  try {
+    const rawCandidates = JSON.parse(document.getElementById('e1_' + recordId).value);
+    const out = await api('/api/engine1/run', 'POST', { recordId, rawCandidates, gateOptions: { targetCity: '', targetCountry: '' } });
+    toast(`Engine 1 complete: ${out.report.deliveredCount} delivered / ${out.report.rejectedCount} rejected`);
+    refresh();
+  } catch (e) { toast(e.message, true); }
+}
+async function approveDelivery(recordId) {
+  try { await api('/api/qa/deliver', 'POST', { recordId, deliveryNote: 'QA passed.' }); toast('Delivered!'); refresh(); }
+  catch (e) { toast(e.message, true); }
+}
+async function closeOrder(recordId) {
+  try { await api('/api/qa/close', 'POST', { recordId }); toast('Order closed.'); refresh(); }
+  catch (e) { toast(e.message, true); }
+}
+
+refresh();
+</script>
+</body>
+</html>
